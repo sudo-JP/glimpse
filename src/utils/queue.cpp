@@ -3,22 +3,29 @@
 
 namespace glimpse::utils {
 template <typename T>
+ConcurrentQueue<T>::ConcurrentQueue(int capacity) :
+m_capacity(capacity)
+{}
+
+template <typename T>
 void ConcurrentQueue<T>::push(T item) {
-    {
-        std::lock_guard<std::mutex> lock(m_mtx);
-        m_queue.push(std::move(item));
-    }
-    m_cv.notify_one();
+    std::unique_lock<std::mutex> lock(m_mtx);
+    m_push_cv.wait(lock, [this]() {
+        return m_queue.size() < m_capacity;
+    });
+    m_queue.push(std::move(item));
+    m_pop_cv.notify_one();
 }
 
 template <typename T>
 T ConcurrentQueue<T>::pop() {
     std::unique_lock<std::mutex> lock(m_mtx);
-    m_cv.wait(lock, [this]() {
+    m_pop_cv.wait(lock, [this]() {
         return !m_queue.empty();
     });
     T item = std::move(m_queue.front());
     m_queue.pop();
+    m_push_cv.notify_one();
     return item; 
 }
 
