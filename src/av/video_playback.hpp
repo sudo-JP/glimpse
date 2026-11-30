@@ -4,23 +4,34 @@
 #include "av/video_decoder.hpp"
 #include "utils/queue.hpp"
 #include <expected>
-#include <memory>
+#include <stop_token>
 #include <thread>
 
 namespace glimpse::av {
 class VideoPlayback {
 public:
-    static std::expected<VideoPlayback, std::string> new_video_playback(
+    static std::expected<std::unique_ptr<VideoPlayback>, std::string> new_video_playback(
         const std::string& filename,
         std::string texture_name
     );
+
+    VideoPlayback(const VideoPlayback&) = delete;
+    VideoPlayback& operator=(const VideoPlayback&) = delete;
+    VideoPlayback(VideoPlayback&&) = delete;
+    VideoPlayback& operator=(VideoPlayback&&) = delete;
+
+    ~VideoPlayback(); 
+
+    std::optional<VideoFrame> get_frame();
 private:
-    VideoPlayback(
-        av::VideoDecoder video_decoder,
-        std::unique_ptr<utils::ConcurrentQueue<VideoFrame>> video_frame_queue
+    explicit VideoPlayback(
+        av::VideoDecoder&& video_decoder
     ); 
+
+    void decode_loop(std::stop_token stoken);
+
     av::VideoDecoder m_video_decoder;
-    std::unique_ptr<utils::ConcurrentQueue<VideoFrame>> m_video_frame_queue;
+    utils::ConcurrentQueue<VideoFrame> m_video_frame_queue;
     std::jthread m_jthread;
 };
  
