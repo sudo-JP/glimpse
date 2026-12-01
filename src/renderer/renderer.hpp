@@ -1,5 +1,6 @@
 #pragma once
 
+#include "av/video_playback.hpp"
 #include "renderer/command_recorder.hpp"
 #include "renderer/context.hpp"
 #include "renderer/entity.hpp"
@@ -10,7 +11,6 @@
 #include "renderer/types.hpp"
 #include "renderer/camera.hpp"
 #include "av/video_decoder.hpp"
-#include "utils/queue.hpp"
 #include "window/window.hpp"
 
 #include <cstdint>
@@ -45,7 +45,7 @@ private:
         RuntimeCore core,
         VulkanSyncPrimitives sync_primitives,
         SceneData scene_data,
-        av::VideoDecoder video_decoder,
+        std::unique_ptr<av::VideoPlayback> video_playback,
         Window window
     );
 
@@ -75,8 +75,8 @@ private:
     static constexpr size_t m_max_frames_in_flight = 2;
 
     Camera m_camera{glm::vec3(2.0f, 2.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f)};
-    av::VideoDecoder m_video_decoder;
     SceneData m_scene_data;
     
+    std::unique_ptr<av::VideoPlayback> m_video_playback;
 };
 } // namespace glimpse::renderer

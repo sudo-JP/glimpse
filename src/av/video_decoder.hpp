@@ -40,6 +40,8 @@ public:
         AllocationError,
     };
 
+    static std::string_view to_string(NextFrameError err) noexcept;
+
     static std::expected<VideoDecoder, std::string> new_video_decoder(
         const std::string& filename,
         std::string texture_name

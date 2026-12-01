@@ -177,6 +177,15 @@ const std::string VideoDecoder::get_texture_name() const {
     return m_texture_name;
 }
 
+std::string_view VideoDecoder::to_string(NextFrameError err) noexcept {
+    switch (err) {
+        case NextFrameError::EndOfFile:       return "EndOfFile";
+        case NextFrameError::ReadError:       return "ReadError";
+        case NextFrameError::AllocationError: return "AllocationError";
+    }
+    return "Unknown";
+}
+
 VideoDecoder::VideoDecoder(
     AVContext ctx,        
     FrameDecoder frame_decoder,

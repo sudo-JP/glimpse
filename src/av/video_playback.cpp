@@ -1,5 +1,6 @@
 #include "video_playback.hpp"
 #include "utils/queue.hpp"
+#include <print>
 #include <stop_token>
 #include <thread>
 
@@ -33,11 +34,21 @@ void VideoPlayback::decode_loop(std::stop_token stoken) {
     while (!stoken.stop_requested()) {
         auto frame_res = this->m_video_decoder.next_frame();
         if (!frame_res) {
-            // Prob print?
-            continue; 
+            if (frame_res.error() == av::VideoDecoder::NextFrameError::EndOfFile) {
+                // uhh the error will be used later when i make smth more proper
+                auto e = m_video_decoder.reset(); 
+                auto retry = m_video_decoder.next_frame();
+                if (retry) { 
+                    m_video_frame_queue.push(std::move(retry).value());
+                    continue;
+                }
+            } else {
+                std::println(stderr, "Decoder fail: {}", VideoDecoder::to_string(std::move(frame_res).error()));
+            }
+        } else {
+            auto frame = std::move(frame_res).value();
+            m_video_frame_queue.push(std::move(frame));
         }
-        auto frame = std::move(frame_res).value();
-        this->m_video_frame_queue.push(std::move(frame));
     }
 }
 
@@ -47,7 +58,7 @@ std::optional<VideoFrame> VideoPlayback::get_frame() {
 
 VideoPlayback::~VideoPlayback() {
     m_jthread.request_stop();
-    //m_video_frame_queue.close();
+    m_video_frame_queue.close();
 }
 
 } // namespace glimpse::av
