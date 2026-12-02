@@ -13,14 +13,12 @@ extern "C" {
 #include <memory>
 
 namespace glimpse::av {
-namespace {
-constexpr int texture_width = 3840;
-constexpr int texture_height = 2160;
-} // namespace
 
 std::expected<VideoDecoder, std::string> VideoDecoder::new_video_decoder(
     const std::string& filename,
-    std::string texture_name
+    std::string texture_name,
+    int texture_width,
+    int texture_height
 ) {
     AVFormatContext *raw_ctx = nullptr; 
     if (avformat_open_input(&raw_ctx, filename.c_str(), nullptr, nullptr) < 0) {

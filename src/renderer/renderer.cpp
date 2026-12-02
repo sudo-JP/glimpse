@@ -175,24 +175,25 @@ std::expected<Renderer, std::string> Renderer::new_renderer() {
         .entities = std::move(entities)
     };
 
-    auto video_decoder_res = av::VideoDecoder::new_video_decoder(
-        std::string(SHADER_DIR) + "/bad_apple.mp4",
-        "swirl"
-    );
-
-    if (!video_decoder_res) return std::unexpected(std::move(video_decoder_res).error());
-
-    auto video_decoder = std::move(video_decoder_res).value();
     RuntimeCore core{std::move(context),
         std::move(descriptor_allocator),
         std::move(swapchain),
         std::move(command_recorder)};
 
+    auto video_playback_res = av::VideoPlayback::new_video_playback(
+        std::string(SHADER_DIR) + "/bad_apple.mp4",
+        "swirl",
+        texture->
+    );
+    if (!video_playback_res) return std::unexpected(std::move(video_playback_res).error());
+
+    auto video_playback = std::move(video_playback_res).value();
+
     return Renderer(
         std::move(core),
         std::move(sync_primitives),
         std::move(scene_data),
-        std::move(video_decoder),
+        std::move(video_playback),
         std::move(window)
     );
 }
@@ -269,24 +270,10 @@ std::expected<void, std::string> Renderer::draw_frame() {
         uniform.update(m_frame_index);
     }
 
-    auto get_frame = [&]() -> std::optional<av::VideoFrame> {
-        auto res = m_video_decoder.next_frame();
-        if (!res) {
-            if (res.error() == av::VideoDecoder::NextFrameError::EndOfFile) {
-                // uhh the error will be used later when i make smth more proper
-                auto e = m_video_decoder.reset(); 
-                auto retry = m_video_decoder.next_frame();
-                if (retry) return std::move(retry).value();
-            }
-            return std::nullopt;
-        }
-        return std::move(res).value();
-    };
-
-    auto frame_res = get_frame();
+    auto frame_res = m_video_playback->get_frame();
     if (frame_res) {
         auto frame = std::move(frame_res).value();
-        auto texture_name = m_video_decoder.get_texture_name();  
+        auto texture_name = m_video_playback->get_texture_name();
         auto& texture = m_texture_map[texture_name];
         auto update_text_res = texture->update_texture_with_video_frame(m_command_recorder, frame);
         if (!update_text_res) return std::unexpected(std::move(update_text_res).error());

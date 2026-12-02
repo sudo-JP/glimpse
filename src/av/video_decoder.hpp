@@ -44,7 +44,9 @@ public:
 
     static std::expected<VideoDecoder, std::string> new_video_decoder(
         const std::string& filename,
-        std::string texture_name
+        std::string texture_name,
+        int texture_width,
+        int texture_height
     );
 
     std::expected<VideoFrame, NextFrameError> next_frame();
