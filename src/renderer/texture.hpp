@@ -2,7 +2,7 @@
 
 #include "av/types.hpp"
 #include "renderer/context.hpp"
-#include "renderer/types.hpp"
+#include <cstdint>
 #include <expected>
 #include <string>
 #include <vulkan/vulkan_raii.hpp>
@@ -20,6 +20,8 @@ public:
     // getters
     const vk::raii::Sampler& get_texture_sampler() const;
     const vk::raii::ImageView& get_texture_image_view() const;
+    uint16_t get_width() const;
+    uint16_t get_height() const;
 
     std::expected<void, std::string> update_texture_with_video_frame(
         const CommandRecorder& recorder, const av::VideoFrame& frame
@@ -31,7 +33,9 @@ private:
         vk::raii::Buffer staging_buffer,
         vk::raii::DeviceMemory staging_buffer_memory,
         vk::raii::ImageView texture_image_view,
-        vk::raii::Sampler texture_sampler
+        vk::raii::Sampler texture_sampler,
+        uint16_t width,
+        uint16_t height
     );
 
     vk::raii::Image m_texture_image = nullptr;
@@ -41,5 +45,8 @@ private:
 
     vk::raii::Buffer m_staging_buffer = nullptr;
     vk::raii::DeviceMemory m_staging_buffer_memory = nullptr;
+
+    uint16_t m_width;
+    uint16_t m_height;
 };
 } // namespace glimpse::renderer

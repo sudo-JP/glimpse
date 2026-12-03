@@ -1,5 +1,5 @@
 #include "video_decoder.hpp"
-#include "renderer/types.hpp"
+#include <cstddef>
 #include <cstdint>
 #include <libavutil/frame.h>
 #include <utility>
@@ -17,8 +17,8 @@ namespace glimpse::av {
 std::expected<VideoDecoder, std::string> VideoDecoder::new_video_decoder(
     const std::string& filename,
     std::string texture_name,
-    int texture_width,
-    int texture_height
+    uint16_t texture_width,
+    uint16_t texture_height
 ) {
     AVFormatContext *raw_ctx = nullptr; 
     if (avformat_open_input(&raw_ctx, filename.c_str(), nullptr, nullptr) < 0) {
@@ -93,25 +93,28 @@ std::expected<VideoDecoder, std::string> VideoDecoder::new_video_decoder(
         std::move(packet)
     };
 
+    TextureData texture_data{
+        std::move(texture_name),
+        texture_width,
+        texture_height
+    };
+
     return VideoDecoder(
         std::move(ctx),
         std::move(frame_decoder),
-        std::move(texture_name),
+        std::move(texture_data),
         video_stream_idx
     );
 }
 
 std::expected<VideoFrame, VideoDecoder::NextFrameError> VideoDecoder::next_frame() {
-    constexpr int width = texture_width;
-    constexpr int height = texture_height;
-
     VideoFrame frame;
-    frame.width = width;
-    frame.height = height;
-    frame.pixels.resize(width * height * 4);
+    frame.width = m_width;
+    frame.height = m_height;
+    frame.pixels.resize(static_cast<std::size_t>(m_width) * m_height * 4);
 
     uint8_t* dest_data[4] = { frame.pixels.data(), nullptr, nullptr, nullptr };
-    int dest_linesize[4] = { width * 4, 0, 0, 0 };
+    int dest_linesize[4] = { static_cast<int>(m_width) * 4, 0, 0, 0 };
 
     while (true) {
         int ret = avcodec_receive_frame(m_codec.get(), m_av_frame.get());
@@ -187,7 +190,7 @@ std::string_view VideoDecoder::to_string(NextFrameError err) noexcept {
 VideoDecoder::VideoDecoder(
     AVContext ctx,        
     FrameDecoder frame_decoder,
-    std::string texture_name,
+    TextureData texture_data,
     int stream_idx
 ) : m_format_ctx(std::move(ctx.format_ctx)),
 m_codec(std::move(ctx.codec)),
@@ -196,6 +199,8 @@ m_av_frame(std::move(frame_decoder.av_frame)),
 m_rgb_frame(std::move(frame_decoder.rgb_frame)),
 m_packet(std::move(frame_decoder.packet)),
 m_stream_idx(stream_idx),
-m_texture_name(std::move(texture_name))
+m_texture_name(std::move(texture_data.name)),
+m_width(texture_data.width),
+m_height(texture_data.height)
 {}
 } // namespace glimpse::av

@@ -3,6 +3,7 @@
 #include "av/types.hpp"
 #include "av/video_decoder.hpp"
 #include "utils/queue.hpp"
+#include <cstdint>
 #include <expected>
 #include <stop_token>
 #include <thread>
@@ -13,8 +14,8 @@ public:
     static std::expected<std::unique_ptr<VideoPlayback>, std::string> new_video_playback(
         const std::string& filename,
         std::string texture_name,
-        int texture_width,
-        int texture_height
+        uint16_t texture_width,
+        uint16_t texture_height
     );
 
     VideoPlayback(const VideoPlayback&) = delete;

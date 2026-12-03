@@ -2,9 +2,9 @@
 #include "renderer/command_recorder.hpp"
 #include "renderer/context.hpp"
 #include "renderer/utils.hpp"
-#include <algorithm>
 #include <cstdint>
 #include <ktx.h>
+#include <limits>
 #include <utility>
 
 namespace glimpse::renderer {
@@ -91,6 +91,12 @@ std::expected<Texture, std::string> Texture::new_texture(
     if (result != KTX_SUCCESS)
         return std::unexpected("failed to load ktx texture");
 
+    if (texture->baseWidth > std::numeric_limits<uint16_t>::max() ||
+        texture->baseHeight > std::numeric_limits<uint16_t>::max()) {
+        ktxTexture_Destroy(texture);
+        return std::unexpected("texture dimensions exceed supported range");
+    }
+
     auto raw_pixels = ktxTexture_GetData(texture);
     auto image_size = static_cast<vk::DeviceSize>(ktxTexture_GetDataSize(texture));
     std::vector<uint8_t> pixels(raw_pixels, raw_pixels + image_size);
@@ -102,13 +108,18 @@ std::expected<Texture, std::string> Texture::new_texture(
     auto [staging_buffer, staging_buffer_memory] = std::move(staging_buf_res).value();
 
     // Get the image and image memory data
-    auto texture_image_res = create_image(texture->baseWidth,
-        texture->baseHeight,
+    uint16_t width = static_cast<uint16_t>(texture->baseWidth);
+    uint16_t height = static_cast<uint16_t>(texture->baseHeight);
+
+    auto texture_image_res = create_image(
+        width,
+        height,
         vk::Format::eR8G8B8A8Srgb,
         vk::ImageTiling::eOptimal,
         vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eSampled,
         vk::MemoryPropertyFlagBits::eDeviceLocal,
         context);
+
     if (!texture_image_res)
         return std::unexpected(std::move(texture_image_res).error());
     auto [texture_image, texture_image_memory] = std::move(texture_image_res).value();
@@ -138,7 +149,9 @@ std::expected<Texture, std::string> Texture::new_texture(
         std::move(staging_buffer),
         std::move(staging_buffer_memory),
         std::move(texture_image_view),
-        std::move(texture_sampler)
+        std::move(texture_sampler),
+        width, 
+        height
     );
 }
 
@@ -166,14 +179,18 @@ Texture::Texture(
     vk::raii::Buffer staging_buffer,
     vk::raii::DeviceMemory staging_buffer_memory,
     vk::raii::ImageView texture_image_view,
-    vk::raii::Sampler texture_sampler
+    vk::raii::Sampler texture_sampler,
+    uint16_t width,
+    uint16_t height
 )
     : m_texture_image(std::move(texture_image)),
       m_texture_image_memory(std::move(texture_image_memory)),
       m_texture_image_view(std::move(texture_image_view)),
       m_texture_sampler(std::move(texture_sampler)),
       m_staging_buffer(std::move(staging_buffer)),
-      m_staging_buffer_memory(std::move(staging_buffer_memory)) {}
+      m_staging_buffer_memory(std::move(staging_buffer_memory)),
+      m_width(width), 
+      m_height(height) {}
 
 const vk::raii::Sampler& Texture::get_texture_sampler() const {
     return m_texture_sampler;
@@ -181,5 +198,13 @@ const vk::raii::Sampler& Texture::get_texture_sampler() const {
 
 const vk::raii::ImageView& Texture::get_texture_image_view() const {
     return m_texture_image_view;
+}
+
+uint16_t Texture::get_width() const {
+    return m_width;
+}
+
+uint16_t Texture::get_height() const {
+    return m_height;
 }
 } // namespace glimpse::renderer

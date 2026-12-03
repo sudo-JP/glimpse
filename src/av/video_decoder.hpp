@@ -1,6 +1,7 @@
 #pragma once
 
 #include "av/types.hpp"
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <string>
@@ -45,8 +46,8 @@ public:
     static std::expected<VideoDecoder, std::string> new_video_decoder(
         const std::string& filename,
         std::string texture_name,
-        int texture_width,
-        int texture_height
+        uint16_t texture_width,
+        uint16_t texture_height
     );
 
     std::expected<VideoFrame, NextFrameError> next_frame();
@@ -68,10 +69,16 @@ private:
         std::unique_ptr<AVPacket, AVPacketDeleter> packet;
     };
 
+    struct TextureData {
+        std::string name;
+        uint16_t width;
+        uint16_t height;
+    };
+
     VideoDecoder(
         AVContext ctx,        
         FrameDecoder frame_decoder,
-        std::string texture_name,
+        TextureData texture_data,
         int stream_idx
     );
 
@@ -88,5 +95,7 @@ private:
     int m_stream_idx;
 
     std::string m_texture_name;
+    uint16_t m_width;
+    uint16_t m_height;
 };
 } // namespace glimpse::av

@@ -7,7 +7,6 @@
 #include "renderer/texture.hpp"
 #include "renderer/types.hpp"
 #include "renderer/uniform.hpp"
-#include "av/video_decoder.hpp"
 #include "window/window.hpp"
 #include <GLFW/glfw3.h>
 #include <cassert>
@@ -183,7 +182,8 @@ std::expected<Renderer, std::string> Renderer::new_renderer() {
     auto video_playback_res = av::VideoPlayback::new_video_playback(
         std::string(SHADER_DIR) + "/bad_apple.mp4",
         "swirl",
-        texture->
+        texture->get_width(),
+        texture->get_height()
     );
     if (!video_playback_res) return std::unexpected(std::move(video_playback_res).error());
 
