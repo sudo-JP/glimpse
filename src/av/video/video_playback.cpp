@@ -4,7 +4,7 @@
 #include <stop_token>
 #include <thread>
 
-namespace glimpse::av {
+namespace glimpse::av::video {
 std::expected<std::unique_ptr<VideoPlayback>, std::string> VideoPlayback::new_video_playback(
     const std::string& filename,
     std::string texture_name,
@@ -28,9 +28,9 @@ std::expected<std::unique_ptr<VideoPlayback>, std::string> VideoPlayback::new_vi
 }
 
 VideoPlayback::VideoPlayback(
-    av::VideoDecoder&& video_decoder
+    VideoDecoder&& video_decoder
 ) : m_video_decoder(std::move(video_decoder)),
-m_video_frame_queue(128) {
+m_video_frame_queue(16) {
 
     m_jthread = std::jthread([this](std::stop_token stoken) {
         decode_loop(stoken);
@@ -38,21 +38,24 @@ m_video_frame_queue(128) {
 }
 
 void VideoPlayback::decode_loop(std::stop_token stoken) {
+    bool did_error = false;
     while (!stoken.stop_requested()) {
         auto frame_res = this->m_video_decoder.next_frame();
         if (!frame_res) {
-            if (frame_res.error() == av::VideoDecoder::NextFrameError::EndOfFile) {
+            if (frame_res.error() == VideoDecoder::NextFrameError::EndOfFile) {
                 // uhh the error will be used later when i make smth more proper
                 auto reset_res = m_video_decoder.reset(); 
                 if (!reset_res) {
                     std::println(stderr, "Failed to reset video: {}",
                         VideoDecoder::to_string(reset_res.error()));
 
+                    did_error = true;
                     break;
                 }
                 continue;
             } 
             std::println(stderr, "Decoder fail: {}", VideoDecoder::to_string(std::move(frame_res).error()));
+            did_error = true;
             break;
         } 
         if (!m_video_frame_queue.push(std::move(frame_res).value())) {
@@ -60,6 +63,7 @@ void VideoPlayback::decode_loop(std::stop_token stoken) {
         }
     }
 
+    if (did_error)
     std::println(stderr, "Thread exiting because failure to reset video");
 }
 
@@ -76,4 +80,4 @@ VideoPlayback::~VideoPlayback() {
     m_video_frame_queue.close();
 }
 
-} // namespace glimpse::av
+} // namespace glimpse::av::video

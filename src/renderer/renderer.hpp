@@ -1,6 +1,6 @@
 #pragma once
 
-#include "av/video_playback.hpp"
+#include "av/video/video_playback.hpp"
 #include "renderer/command_recorder.hpp"
 #include "renderer/context.hpp"
 #include "renderer/entity.hpp"
@@ -10,7 +10,6 @@
 #include "renderer/texture.hpp"
 #include "renderer/types.hpp"
 #include "renderer/camera.hpp"
-#include "av/video_decoder.hpp"
 #include "window/window.hpp"
 
 #include <cstdint>
@@ -45,13 +44,14 @@ private:
         RuntimeCore core,
         VulkanSyncPrimitives sync_primitives,
         SceneData scene_data,
-        std::unique_ptr<av::VideoPlayback> video_playback,
+        std::unique_ptr<av::video::VideoPlayback> video_playback,
         Window window
     );
 
     void submit();
     std::expected<void, std::string> present(uint32_t image_idx);
 
+    Window m_window;
     std::unique_ptr<VulkanContext> m_vulkan_context;
     DescriptorAllocator m_descriptor_allocator;
     VulkanSwapchain m_swapchain;
@@ -59,9 +59,6 @@ private:
     std::shared_ptr<const GraphicsPipeline> m_pipeline;
     std::unordered_map<std::string, std::shared_ptr<Texture>> m_texture_map;
     std::unordered_map<std::string, std::shared_ptr<const Material>> m_material_map;
-
-    // Window
-    Window m_window;
 
     // Sync
     std::vector<vk::raii::Semaphore> m_present_complete_semaphores;
@@ -77,6 +74,6 @@ private:
     Camera m_camera{glm::vec3(2.0f, 2.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f)};
     SceneData m_scene_data;
     
-    std::unique_ptr<av::VideoPlayback> m_video_playback;
+    std::unique_ptr<av::video::VideoPlayback> m_video_playback;
 };
 } // namespace glimpse::renderer

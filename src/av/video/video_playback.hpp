@@ -1,14 +1,14 @@
 #pragma once
 
-#include "av/types.hpp"
-#include "av/video_decoder.hpp"
+#include "av/video/types.hpp"
+#include "av/video/video_decoder.hpp"
 #include "utils/queue.hpp"
 #include <cstdint>
 #include <expected>
 #include <stop_token>
 #include <thread>
 
-namespace glimpse::av {
+namespace glimpse::av::video {
 class VideoPlayback {
 public:
     static std::expected<std::unique_ptr<VideoPlayback>, std::string> new_video_playback(
@@ -29,14 +29,14 @@ public:
     const std::string get_texture_name() const; 
 private:
     explicit VideoPlayback(
-        av::VideoDecoder&& video_decoder
+        VideoDecoder&& video_decoder
     ); 
 
     void decode_loop(std::stop_token stoken);
 
-    av::VideoDecoder m_video_decoder;
+    VideoDecoder m_video_decoder;
     utils::ConcurrentQueue<VideoFrame> m_video_frame_queue;
     std::jthread m_jthread;
 };
  
-} // namespace glimpse::av
+} // namespace glimpse::av::video

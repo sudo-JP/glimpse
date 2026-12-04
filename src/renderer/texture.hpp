@@ -1,6 +1,6 @@
 #pragma once
 
-#include "av/types.hpp"
+#include "av/video/types.hpp"
 #include "renderer/context.hpp"
 #include <cstdint>
 #include <expected>
@@ -24,7 +24,7 @@ public:
     uint16_t get_height() const;
 
     std::expected<void, std::string> update_texture_with_video_frame(
-        const CommandRecorder& recorder, const av::VideoFrame& frame
+        const CommandRecorder& recorder, const av::video::VideoFrame& frame
     );
 private:
     Texture(

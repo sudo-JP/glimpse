@@ -10,11 +10,8 @@ find_package(Vulkan REQUIRED MODULE)
 find_package(Ktx CONFIG REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
-find_package(PkgConfig REQUIRED)
-
-pkg_check_modules(
-    FFMPEG REQUIRED IMPORTED_TARGET libavcodec libavformat libavutil libswscale
-)
+find_package(OpenAL CONFIG REQUIRED)
+find_package(FFMPEG REQUIRED)
 
 # CMake work
 # Images
@@ -41,10 +38,14 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 
 add_subdirectory(src)
 
+target_include_directories(glimpse PRIVATE ${FFMPEG_INCLUDE_DIRS})
+target_link_directories(glimpse PRIVATE ${FFMPEG_LIBRARY_DIRS})
+
 target_link_libraries(${PROJECT_NAME} PRIVATE 
     Vulkan::Vulkan
     glfw
     glm::glm
     KTX::ktx
-    PkgConfig::FFMPEG
+    OpenAL::OpenAL
+    ${FFMPEG_LIBRARIES}
 )

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "av/types.hpp"
+#include "av/video/types.hpp"
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -11,7 +11,7 @@ extern "C" {
     #include <libswscale/swscale.h>
 }
 
-namespace glimpse::av {
+namespace glimpse::av::video {
 struct AVFormatContextDeleter {
     void operator()(AVFormatContext* ctx) const { if (ctx) avformat_close_input(&ctx); }
 };
@@ -98,4 +98,4 @@ private:
     uint16_t m_width;
     uint16_t m_height;
 };
-} // namespace glimpse::av
+} // namespace glimpse::av::video

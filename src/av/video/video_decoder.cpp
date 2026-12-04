@@ -12,7 +12,7 @@ extern "C" {
 }
 #include <memory>
 
-namespace glimpse::av {
+namespace glimpse::av::video {
 
 std::expected<VideoDecoder, std::string> VideoDecoder::new_video_decoder(
     const std::string& filename,
@@ -203,4 +203,4 @@ m_texture_name(std::move(texture_data.name)),
 m_width(texture_data.width),
 m_height(texture_data.height)
 {}
-} // namespace glimpse::av
+} // namespace glimpse::av::video

@@ -2,8 +2,10 @@
   "name": "glimpse",
   "version-string": "0.1.0",
   "dependencies": [
+    "ffmpeg",
     "glfw3",
     "glm",
-    "ktx"
+    "ktx",
+    "openal-soft"
   ]
 }

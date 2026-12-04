@@ -1,5 +1,7 @@
 #include "queue.hpp"
+#include "av/video/types.hpp"
 #include <mutex>
+#include <utility>
 
 namespace glimpse::utils {
 template <typename T>
@@ -54,4 +56,5 @@ void ConcurrentQueue<T>::close() {
     m_pop_cv.notify_all();
 }
 
-} // namespace glimspe::utils
+template class ConcurrentQueue<glimpse::av::video::VideoFrame>;
+} // namespace glimpse::utils

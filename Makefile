@@ -1,4 +1,5 @@
-VCPKG_PATH = $(HOME)/.local/share/vcpkg/scripts/buildsystems/vcpkg.cmake
+VCPKG_ROOT ?= $(HOME)/.local/share/vcpkg
+VCPKG_PATH = $(VCPKG_ROOT)/scripts/buildsystems/vcpkg.cmake
 
 .PHONY: all setup build run clean clean-images
 

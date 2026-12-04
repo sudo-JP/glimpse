@@ -179,7 +179,7 @@ std::expected<Renderer, std::string> Renderer::new_renderer() {
         std::move(swapchain),
         std::move(command_recorder)};
 
-    auto video_playback_res = av::VideoPlayback::new_video_playback(
+    auto video_playback_res = av::video::VideoPlayback::new_video_playback(
         std::string(SHADER_DIR) + "/bad_apple.mp4",
         "swirl",
         texture->get_width(),
@@ -340,10 +340,11 @@ Renderer::Renderer(
     RuntimeCore core,
     VulkanSyncPrimitives sync_primitives,
     SceneData scene_data,
-    std::unique_ptr<av::VideoPlayback> video_playback,
+    std::unique_ptr<av::video::VideoPlayback> video_playback,
     Window window
 )
-    : m_vulkan_context(std::move(core.vulkan_context)),
+    : m_window(std::move(window)),
+      m_vulkan_context(std::move(core.vulkan_context)),
       m_descriptor_allocator(std::move(core.descriptor_allocator)),
       m_swapchain(std::move(core.swapchain)),
       m_command_recorder(std::move(core.command_recorder)),
@@ -356,6 +357,5 @@ Renderer::Renderer(
           std::move(sync_primitives.render_finished_semaphores)),
       m_in_flight_fences(std::move(sync_primitives.in_flight_fences)),
       m_entities(std::move(scene_data.entities)),
-      m_video_playback(std::move(video_playback)),
-      m_window(std::move(window)) {}
+      m_video_playback(std::move(video_playback)) {}
 } // namespace glimpse::renderer
