@@ -7,15 +7,26 @@
 #include <string>
 
 namespace glimpse::av::audio {
+struct ALCDeviceDeleter {
+    void operator()(ALCdevice* device) const noexcept;
+};
+
+struct ALCContextDeleter {
+    void operator()(ALCcontext *context) const noexcept;
+};
+
 class OpenALContext {
 public:
+    using ContextPtr = std::unique_ptr<ALCcontext, ALCContextDeleter>;
+    using DevicePtr = std::unique_ptr<ALCdevice, ALCDeviceDeleter>;
+
     std::expected<OpenALContext, std::string> new_openal_context();
 private:
     OpenALContext(
-        std::unique_ptr<ALCdevice, decltype(&alcCloseDevice)> device,
-        std::unique_ptr<ALCcontext, decltype(&alcDestroyContext)> context
+        DevicePtr device,
+        ContextPtr context
     );
-    std::unique_ptr<ALCcontext, decltype(&alcDestroyContext)> m_context;
-    std::unique_ptr<ALCdevice, decltype(&alcCloseDevice)> m_device;
+    ContextPtr m_context;
+    DevicePtr m_device;
 };
 } // namespace::av::audio
