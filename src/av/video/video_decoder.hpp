@@ -1,5 +1,6 @@
 #pragma once
 
+#include "av/demuxer.hpp"
 #include "av/video/types.hpp"
 #include <cstdint>
 #include <expected>
@@ -12,10 +13,6 @@ extern "C" {
 }
 
 namespace glimpse::av::video {
-struct AVFormatContextDeleter {
-    void operator()(AVFormatContext* ctx) const { if (ctx) avformat_close_input(&ctx); }
-};
-
 struct AVCodecContextDeleter {
     void operator()(AVCodecContext* ctx) const { if (ctx) avcodec_free_context(&ctx); }
 };
@@ -44,7 +41,7 @@ public:
     static std::string_view to_string(NextFrameError err) noexcept;
 
     static std::expected<VideoDecoder, std::string> new_video_decoder(
-        const std::string& filename,
+        const Demuxer& demuxer,
         std::string texture_name,
         uint16_t texture_width,
         uint16_t texture_height
@@ -58,7 +55,6 @@ public:
     const std::string get_texture_name() const;
 private:
     struct AVContext {
-        std::unique_ptr<AVFormatContext, AVFormatContextDeleter> format_ctx;
         std::unique_ptr<AVCodecContext, AVCodecContextDeleter> codec;
         std::unique_ptr<SwsContext, SwsContextDeleter> sws_ctx;
     };
@@ -83,7 +79,6 @@ private:
     );
 
 
-    std::unique_ptr<AVFormatContext, AVFormatContextDeleter> m_format_ctx;
     std::unique_ptr<AVCodecContext, AVCodecContextDeleter> m_codec;
     std::unique_ptr<SwsContext, SwsContextDeleter> m_sws_ctx;
 

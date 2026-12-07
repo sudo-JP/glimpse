@@ -1,4 +1,5 @@
 #include "video_decoder.hpp"
+#include "av/demuxer.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <libavutil/frame.h>
@@ -15,21 +16,11 @@ extern "C" {
 namespace glimpse::av::video {
 
 std::expected<VideoDecoder, std::string> VideoDecoder::new_video_decoder(
-    const std::string& filename,
+    const Demuxer& demuxer,
     std::string texture_name,
     uint16_t texture_width,
     uint16_t texture_height
 ) {
-    AVFormatContext *raw_ctx = nullptr; 
-    if (avformat_open_input(&raw_ctx, filename.c_str(), nullptr, nullptr) < 0) {
-        return std::unexpected("could not open file");
-    }
-    auto format_ctx = std::unique_ptr<AVFormatContext, AVFormatContextDeleter>(raw_ctx);
-
-    if (avformat_find_stream_info(format_ctx.get(), nullptr) < 0) {
-        return std::unexpected("could not find stream info");
-    }
-
     int video_stream_idx = -1;
     const AVCodec *raw_codec = nullptr;
     for (unsigned int i = 0; i < format_ctx->nb_streams; i++) {
@@ -70,7 +61,6 @@ std::expected<VideoDecoder, std::string> VideoDecoder::new_video_decoder(
 
 
     AVContext ctx{
-        std::move(format_ctx),
         std::move(codec_ctx),
         std::move(sws_ctx)
     };
