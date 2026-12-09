@@ -16,4 +16,23 @@ std::expected<Demuxer, std::string> Demuxer::new_demuxer(
 
     return Demuxer(std::move(format_ctx));
 }
+
+std::expected<void, Demuxer::NextFrameError> Demuxer::reset() {
+    int ret = av_seek_frame(m_format_ctx.get(), m_video_stream_idx, 0, AVSEEK_FLAG_BACKWARD);
+    if (ret < 0) return std::unexpected(Demuxer::NextFrameError::ReadError);
+    
+    m_video_decoder.flush_buffers();
+
+    m_video_flushing = false;
+    return {};
+}
+
+std::string_view Demuxer::video_frame_to_string(NextFrameError err) noexcept {
+    switch (err) {
+        case NextFrameError::EndOfFile:       return "EndOfFile";
+        case NextFrameError::ReadError:       return "ReadError";
+        case NextFrameError::AllocationError: return "AllocationError";
+    }
+    return "Unknown";
+}
 } // namespace glimpse::av

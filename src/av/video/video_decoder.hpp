@@ -1,7 +1,5 @@
 #pragma once
 
-#include "av/demuxer.hpp"
-#include "av/video/types.hpp"
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -32,25 +30,18 @@ struct AVPacketDeleter {
 
 class VideoDecoder {
 public:
-    enum class NextFrameError {
-        EndOfFile,
-        ReadError,
-        AllocationError,
-    };
-
-    static std::string_view to_string(NextFrameError err) noexcept;
 
     static std::expected<VideoDecoder, std::string> new_video_decoder(
-        const Demuxer& demuxer,
+        AVFormatContext *format_ctx,
         std::string texture_name,
         uint16_t texture_width,
         uint16_t texture_height
     );
 
-    std::expected<VideoFrame, NextFrameError> next_frame();
+    //std::expected<VideoFrame, NextFrameError> next_frame();
 
     /// Reset stream of video to start
-    std::expected<void, NextFrameError> reset();
+    void flush_buffers();
 
     const std::string get_texture_name() const;
 private:

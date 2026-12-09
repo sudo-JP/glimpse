@@ -16,7 +16,7 @@ extern "C" {
 namespace glimpse::av::video {
 
 std::expected<VideoDecoder, std::string> VideoDecoder::new_video_decoder(
-    const Demuxer& demuxer,
+    AVFormatContext *format_ctx,
     std::string texture_name,
     uint16_t texture_width,
     uint16_t texture_height
@@ -168,13 +168,8 @@ const std::string VideoDecoder::get_texture_name() const {
     return m_texture_name;
 }
 
-std::string_view VideoDecoder::to_string(NextFrameError err) noexcept {
-    switch (err) {
-        case NextFrameError::EndOfFile:       return "EndOfFile";
-        case NextFrameError::ReadError:       return "ReadError";
-        case NextFrameError::AllocationError: return "AllocationError";
-    }
-    return "Unknown";
+void VideoDecoder::flush_buffers() {
+    avcodec_flush_buffers(m_codec.get());
 }
 
 VideoDecoder::VideoDecoder(
