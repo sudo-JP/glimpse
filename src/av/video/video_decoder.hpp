@@ -4,10 +4,14 @@
 #include <expected>
 #include <memory>
 #include <string>
+
 extern "C" {
-    #include <libavformat/avformat.h>
     #include <libavcodec/avcodec.h>
     #include <libswscale/swscale.h>
+}
+
+namespace glimpse::av {
+class Demuxer;
 }
 
 namespace glimpse::av::video {
@@ -23,64 +27,34 @@ struct AVFrameDeleter {
     void operator()(AVFrame* frame) const { if (frame) av_frame_free(&frame); }
 };
 
-struct AVPacketDeleter {
-    void operator()(AVPacket* packet) const { if (packet) av_packet_free(&packet); }
-};
-
-
 class VideoDecoder {
 public:
-
     static std::expected<VideoDecoder, std::string> new_video_decoder(
-        AVFormatContext *format_ctx,
-        std::string texture_name,
-        uint16_t texture_width,
-        uint16_t texture_height
+        const AVCodecParameters& codec_parameters,
+        uint16_t width,
+        uint16_t height
     );
 
-    //std::expected<VideoFrame, NextFrameError> next_frame();
-
-    /// Reset stream of video to start
     void flush_buffers();
 
-    const std::string get_texture_name() const;
 private:
+    friend class glimpse::av::Demuxer;
+
     struct AVContext {
         std::unique_ptr<AVCodecContext, AVCodecContextDeleter> codec;
         std::unique_ptr<SwsContext, SwsContextDeleter> sws_ctx;
     };
 
-    struct FrameDecoder {
-        std::unique_ptr<AVFrame, AVFrameDeleter> av_frame;
-        std::unique_ptr<AVFrame, AVFrameDeleter> rgb_frame;
-        std::unique_ptr<AVPacket, AVPacketDeleter> packet;
-    };
-
-    struct TextureData {
-        std::string name;
-        uint16_t width;
-        uint16_t height;
-    };
-
     VideoDecoder(
-        AVContext ctx,        
-        FrameDecoder frame_decoder,
-        TextureData texture_data,
-        int stream_idx
+        AVContext ctx,
+        std::unique_ptr<AVFrame, AVFrameDeleter> frame,
+        uint16_t width,
+        uint16_t height
     );
-
 
     std::unique_ptr<AVCodecContext, AVCodecContextDeleter> m_codec;
     std::unique_ptr<SwsContext, SwsContextDeleter> m_sws_ctx;
-
     std::unique_ptr<AVFrame, AVFrameDeleter> m_av_frame;
-    std::unique_ptr<AVFrame, AVFrameDeleter> m_rgb_frame;
-    std::unique_ptr<AVPacket, AVPacketDeleter> m_packet;
-
-    bool m_flushing = false;
-    int m_stream_idx;
-
-    std::string m_texture_name;
     uint16_t m_width;
     uint16_t m_height;
 };
