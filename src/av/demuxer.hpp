@@ -1,5 +1,6 @@
 #pragma once
 
+#include "av/audio/audio_decoder.hpp"
 #include "types.hpp"
 #include "av/video/video_decoder.hpp"
 #include <cstdint>
@@ -45,6 +46,8 @@ public:
     static std::string_view video_frame_to_string(NextFrameError err) noexcept;
 
     std::expected<void, NextFrameError> reset();
+
+    // Audio related stuff
      
 private:
     Demuxer(
@@ -54,10 +57,14 @@ private:
         std::unique_ptr<video::VideoDecoder> video_decoder
     );
 
+    // Video
     AVFormatContextPtr m_format_ctx;
     AVPacketPtr m_packet;
     int m_video_stream_idx = -1;
     std::unique_ptr<video::VideoDecoder> m_video_decoder;
     bool m_video_flushing = false;
+
+    // Audio
+    std::unique_ptr<audio::AudioDecoder> m_audio_decoder;
 };
 } // namespace glimpse::av
