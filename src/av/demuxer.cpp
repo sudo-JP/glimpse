@@ -1,8 +1,15 @@
 #include "demuxer.hpp"
-#include <cstddef>
 #include <utility>
 
 namespace glimpse::av {
+void AVFormatContextDeleter::operator()(AVFormatContext* ctx) const noexcept {
+    if (ctx) avformat_close_input(&ctx);
+}
+
+void AVPacketDeleter::operator()(AVPacket* packet) const noexcept {
+    if (packet) av_packet_free(&packet);
+}
+
 std::expected<Demuxer, std::string> Demuxer::new_demuxer(
     const std::string& filename,
     uint16_t video_width,
@@ -51,53 +58,21 @@ std::expected<Demuxer, std::string> Demuxer::new_demuxer(
         std::move(format_ctx),
         std::move(packet),
         video_stream_idx,
-        video_width,
-        video_height,
         std::move(decoder)
     );
 }
 
-std::expected<video::VideoFrame, Demuxer::NextFrameError> Demuxer::next_frame() {
+std::expected<std::vector<video::VideoFrame>, Demuxer::NextFrameError> Demuxer::next_frames() {
     while (true) {
-        auto& decoder = *m_video_decoder;
-        const int ret = avcodec_receive_frame(decoder.m_codec.get(), decoder.m_av_frame.get());
-        if (ret == 0) {
-            video::VideoFrame frame{
-                .width = m_video_width,
-                .height = m_video_height,
-                .linesize = static_cast<int>(m_video_width) * 4,
-                .pixels = std::vector<uint8_t>(
-                    static_cast<std::size_t>(m_video_width) * m_video_height * 4
-                )
-            };
-            uint8_t* dest_data[4] = {frame.pixels.data(), nullptr, nullptr, nullptr};
-            int dest_linesize[4] = {frame.linesize, 0, 0, 0};
-            sws_scale(
-                decoder.m_sws_ctx.get(),
-                decoder.m_av_frame->data,
-                decoder.m_av_frame->linesize,
-                0,
-                decoder.m_codec->height,
-                dest_data,
-                dest_linesize
-            );
-            av_frame_unref(decoder.m_av_frame.get());
-            return frame;
-        }
-        if (ret == AVERROR_EOF) {
-            return std::unexpected(NextFrameError::EndOfFile);
-        }
-        if (ret != AVERROR(EAGAIN)) {
-            return std::unexpected(NextFrameError::ReadError);
-        }
-
         if (m_video_flushing) return std::unexpected(NextFrameError::EndOfFile);
 
         const int read_result = av_read_frame(m_format_ctx.get(), m_packet.get());
         if (read_result == AVERROR_EOF) {
+            auto frames = m_video_decoder->flush();
+            if (!frames) return std::unexpected(NextFrameError::ReadError);
             m_video_flushing = true;
-            avcodec_send_packet(decoder.m_codec.get(), nullptr);
-            continue;
+            if (frames->empty()) return std::unexpected(NextFrameError::EndOfFile);
+            return std::move(frames).value();
         }
         if (read_result < 0) {
             av_packet_unref(m_packet.get());
@@ -108,9 +83,10 @@ std::expected<video::VideoFrame, Demuxer::NextFrameError> Demuxer::next_frame() 
             continue;
         }
 
-        const int send_result = avcodec_send_packet(decoder.m_codec.get(), m_packet.get());
+        auto frames = m_video_decoder->decode_packet(*m_packet);
         av_packet_unref(m_packet.get());
-        if (send_result < 0) return std::unexpected(NextFrameError::ReadError);
+        if (!frames) return std::unexpected(NextFrameError::ReadError);
+        if (!frames->empty()) return std::move(frames).value();
     }
 }
 
@@ -137,14 +113,10 @@ Demuxer::Demuxer(
     AVFormatContextPtr format_ctx,
     AVPacketPtr packet,
     int video_stream_idx,
-    uint16_t video_width,
-    uint16_t video_height,
     std::unique_ptr<video::VideoDecoder> video_decoder
 ) : m_format_ctx(std::move(format_ctx)),
     m_packet(std::move(packet)),
     m_video_stream_idx(video_stream_idx),
-    m_video_width(video_width),
-    m_video_height(video_height),
     m_video_decoder(std::move(video_decoder))
 {}
 } // namespace glimpse::av

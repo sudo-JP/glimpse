@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 extern "C" {
     #include <libavformat/avformat.h>
@@ -15,11 +16,11 @@ extern "C" {
 
 namespace glimpse::av {
 struct AVFormatContextDeleter {
-    void operator()(AVFormatContext* ctx) const { if (ctx) avformat_close_input(&ctx); }
+    void operator()(AVFormatContext* ctx) const noexcept;
 };
 
 struct AVPacketDeleter {
-    void operator()(AVPacket* packet) const { if (packet) av_packet_free(&packet); }
+    void operator()(AVPacket* packet) const noexcept;
 };
 
 class Demuxer {
@@ -40,7 +41,7 @@ public:
     );
 
     // Video related stuff
-    std::expected<video::VideoFrame, NextFrameError> next_frame();
+    std::expected<std::vector<video::VideoFrame>, NextFrameError> next_frames();
     static std::string_view video_frame_to_string(NextFrameError err) noexcept;
 
     std::expected<void, NextFrameError> reset();
@@ -50,16 +51,12 @@ private:
         AVFormatContextPtr format_ctx,
         AVPacketPtr packet,
         int video_stream_idx,
-        uint16_t video_width,
-        uint16_t video_height,
         std::unique_ptr<video::VideoDecoder> video_decoder
     );
 
     AVFormatContextPtr m_format_ctx;
     AVPacketPtr m_packet;
     int m_video_stream_idx = -1;
-    uint16_t m_video_width;
-    uint16_t m_video_height;
     std::unique_ptr<video::VideoDecoder> m_video_decoder;
     bool m_video_flushing = false;
 };

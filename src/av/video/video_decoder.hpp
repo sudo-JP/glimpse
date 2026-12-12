@@ -4,8 +4,11 @@
 #include <expected>
 #include <memory>
 #include <string>
+#include <vector>
+#include "av/types.hpp"
 
 extern "C" {
+    #include <libavcodec/packet.h>
     #include <libavcodec/avcodec.h>
     #include <libswscale/swscale.h>
 }
@@ -16,19 +19,24 @@ class Demuxer;
 
 namespace glimpse::av::video {
 struct AVCodecContextDeleter {
-    void operator()(AVCodecContext* ctx) const { if (ctx) avcodec_free_context(&ctx); }
+    void operator()(AVCodecContext* ctx) const noexcept;
 };
 
 struct SwsContextDeleter {
-    void operator()(SwsContext* ctx) const { if (ctx) sws_freeContext(ctx); }
+    void operator()(SwsContext* ctx) const noexcept;
 };
 
 struct AVFrameDeleter {
-    void operator()(AVFrame* frame) const { if (frame) av_frame_free(&frame); }
+    void operator()(AVFrame* frame) const noexcept;
 };
 
 class VideoDecoder {
 public:
+    enum class DecodeError {
+        FailDecodePacket,
+        FailToSendPacket
+    };
+
     static std::expected<VideoDecoder, std::string> new_video_decoder(
         const AVCodecParameters& codec_parameters,
         uint16_t width,
@@ -36,14 +44,17 @@ public:
     );
 
     void flush_buffers();
+    std::expected<std::vector<VideoFrame>, DecodeError> flush();
+
+    std::expected<std::vector<VideoFrame>, DecodeError> decode_packet(const AVPacket& packet);
 
 private:
-    friend class glimpse::av::Demuxer;
-
     struct AVContext {
         std::unique_ptr<AVCodecContext, AVCodecContextDeleter> codec;
         std::unique_ptr<SwsContext, SwsContextDeleter> sws_ctx;
     };
+
+    std::expected<std::vector<VideoFrame>, DecodeError> receive_frames(bool expect_eof);
 
     VideoDecoder(
         AVContext ctx,
